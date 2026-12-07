@@ -1,3 +1,24 @@
+// Sunset Strikers — build entrypoint.
+//
+// This is the program that hands the game in. "Sunset Strikers" is a 2-minute
+// 2D soccer match, red YOU against a blue CPU side, played on a green pitch
+// with goalkeepers, dribbling, mouse-aimed shooting on Space, click-to-pass,
+// steals, formation AI, kick-offs after every goal and a full-time screen.
+// The game itself is plain static files under game/ (index.html plus its
+// ES modules), written to load offline in a desktop browser with no network
+// request and no library, and its screenshots live in screenshots/.
+// What this file does, in three steps:
+//   1. Copy game/ and screenshots/ from beside this file into the output
+//      directory (MAKEFUN_OUTPUT_DIR, or /output inside the grader's
+//      container).
+//   2. Ask the vendored make.fun library (vendor/makefun-game.ts) to write
+//      dossier.json, the summary the judge reads, checking the entry against
+//      the caps first: at most 4 screenshots of 256 KiB each, game/ at most
+//      993 files and 48 MiB, no game/ path over 1000 bytes.
+//   3. If the dossier build refuses the entry, print every refusal with the
+//      cap it breaks and exit 1 instead of handing in a broken entry.
+// The output is deterministic: the same repo always produces the same files,
+// so running it twice gives byte-identical results.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -23,7 +44,9 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(out, { recursive: true });
+// Step 1: stage the game itself — every static file the browser loads.
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+// Stage the screenshots too; the first by name becomes the cover.
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
@@ -38,6 +61,7 @@ const caps: DossierCaps = {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
+// Step 2: write the dossier the judge reads, checked against the caps above.
 try {
   writeFileSync(
     join(out, 'dossier.json'),
